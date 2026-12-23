@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Halfgram, clothes that weigh almost nothing</title>
+<meta name="description" content="Four garments, 62 to 164 grams. Float past each one, see the stone that weighs the same, and add it to your bag. A concept by Perigee.">
+<meta name="theme-color" content="#2a3220">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@200;300;400;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/kite.webp">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="#top">Halfgram</a>
+  <nav class="bar-nav" aria-label="Sections">
+    <button type="button" class="bar-link" data-go="0">Pieces</button>
+    <button type="button" class="bar-link" data-go="air">Worn</button>
+    <a class="bar-link" href="#shop">Shop</a>
+  </nav>
+  <button type="button" class="bag-btn" id="bagBtn" aria-controls="bag" aria-expanded="false">Bag <span class="bag-count num" id="bagCount">0</span></button>
+</header>
+
+<main id="top">
+  <!-- one space: the camera drifts past four garments, then through the photographs -->
+  <section class="space" aria-label="The four pieces">
+    <div class="stage">
+      <canvas class="air" id="air" aria-hidden="true"></canvas>
+      <img class="air-still" src="assets/kite.webp" alt="An ivory sheer ripstop anorak floating empty in the air" width="1238" height="1533">
+
+      <div class="cue intro" data-at="intro">
+        <h1 class="intro-head">Clothes that weigh almost nothing.</h1>
+        <p class="intro-line">Four pieces, each beside a stone that weighs the same.</p>
+        <button type="button" class="btn" data-go="0">See the four</button>
+      </div>
+
+      <article class="cue piece" data-at="0" id="kite">
+        <h2 class="piece-name">Kite</h2>
+        <p class="piece-kind">Sheer ripstop anorak</p>
+        <p class="piece-line">It takes a breath of wind to notice you have it on.</p>
+        <div class="piece-buy"><button type="button" class="btn" data-add="kite">Add Kite to bag</button><span class="piece-price num">$180</span></div>
+      </article>
+      <article class="cue piece" data-at="1" id="husk">
+        <h2 class="piece-name">Husk</h2>
+        <p class="piece-kind">Quilted down jacket</p>
+        <p class="piece-line">A whole winter in the weight of an apple.</p>
+        <div class="piece-buy"><button type="button" class="btn" data-add="husk">Add Husk to bag</button><span class="piece-price num">$290</span></div>
+      </article>
+      <article class="cue piece" data-at="2" id="sail">
+        <h2 class="piece-name">Sail</h2>
+        <p class="piece-kind">Washed linen overshirt</p>
+        <p class="piece-line">It catches whatever air is going past.</p>
+        <div class="piece-buy"><button type="button" class="btn" data-add="sail">Add Sail to bag</button><span class="piece-price num">$160</span></div>
+      </article>
+      <article class="cue piece" data-at="3" id="moth">
+        <h2 class="piece-name">Moth</h2>
+        <p class="piece-kind">Brushed mohair crew</p>
+        <p class="piece-line">More air than yarn, by volume.</p>
+        <div class="piece-buy"><button type="button" class="btn" data-add="moth">Add Moth to bag</button><span class="piece-price num">$240</span></div>
+      </article>
+
+      <p class="visually-hidden">Mostly air: the four pieces, worn.</p>
+      <p class="stone-tag" id="stoneTag" aria-hidden="true"></p>
+
+      <div class="rail" role="group" aria-label="Go to a piece"><button type="button" class="rail-btn" data-go="0"><span>Kite</span><span class="rail-g num">62 g</span></button><button type="button" class="rail-btn" data-go="1"><span>Husk</span><span class="rail-g num">138 g</span></button><button type="button" class="rail-btn" data-go="2"><span>Sail</span><span class="rail-g num">164 g</span></button><button type="button" class="rail-btn" data-go="3"><span>Moth</span><span class="rail-g num">148 g</span></button></div>
+    </div>
+  </section>
+
+  <section class="shop" id="shop" aria-labelledby="shopHead">
+    <h2 class="shop-head" id="shopHead">Five hundred and twelve grams, all four.</h2>
+    <div class="shop-grid">
+      <article class="slab slab-kite" aria-labelledby="h-kite">
+        <div class="slab-pic"><img src="assets/kite-s.webp" alt="Kite, sheer ripstop anorak, floating on a plain ground" loading="lazy"></div>
+        <div class="slab-copy">
+          <h3 class="slab-name" id="h-kite">Kite</h3>
+          <p class="slab-g num">62 g</p>
+          <p class="slab-line">Seven-denier nylon, taped seams, a hood that packs into its own pocket.</p>
+          <fieldset class="sizes"><legend class="visually-hidden">Size</legend><label><input type="radio" name="size-kite" value="S"><span>S</span></label><label><input type="radio" name="size-kite" value="M" checked><span>M</span></label><label><input type="radio" name="size-kite" value="L"><span>L</span></label></fieldset>
+          <div class="slab-buy"><button type="button" class="btn" data-add="kite">Add to bag</button><span class="num">$180</span></div>
+        </div>
+      </article>
+      <article class="slab slab-husk" aria-labelledby="h-husk">
+        <div class="slab-pic"><img src="assets/husk-s.webp" alt="Husk, quilted down jacket, floating on a plain ground" loading="lazy"></div>
+        <div class="slab-copy">
+          <h3 class="slab-name" id="h-husk">Husk</h3>
+          <p class="slab-g num">138 g</p>
+          <p class="slab-line">Goose down in tubes thinner than a finger. Warm to minus four.</p>
+          <fieldset class="sizes"><legend class="visually-hidden">Size</legend><label><input type="radio" name="size-husk" value="S"><span>S</span></label><label><input type="radio" name="size-husk" value="M" checked><span>M</span></label><label><input type="radio" name="size-husk" value="L"><span>L</span></label></fieldset>
+          <div class="slab-buy"><button type="button" class="btn" data-add="husk">Add to bag</button><span class="num">$290</span></div>
+        </div>
+      </article>
+      <article class="slab slab-sail" aria-labelledby="h-sail">
+        <div class="slab-pic"><img src="assets/sail-s.webp" alt="Sail, washed linen overshirt, floating on a plain ground" loading="lazy"></div>
+        <div class="slab-copy">
+          <h3 class="slab-name" id="h-sail">Sail</h3>
+          <p class="slab-g num">164 g</p>
+          <p class="slab-line">Belgian linen woven loose, washed four times, worn open.</p>
+          <fieldset class="sizes"><legend class="visually-hidden">Size</legend><label><input type="radio" name="size-sail" value="S"><span>S</span></label><label><input type="radio" name="size-sail" value="M" checked><span>M</span></label><label><input type="radio" name="size-sail" value="L"><span>L</span></label></fieldset>
+          <div class="slab-buy"><button type="button" class="btn" data-add="sail">Add to bag</button><span class="num">$160</span></div>
+        </div>
+      </article>
+      <article class="slab slab-moth" aria-labelledby="h-moth">
+        <div class="slab-pic"><img src="assets/moth-s.webp" alt="Moth, brushed mohair crew, floating on a plain ground" loading="lazy"></div>
+        <div class="slab-copy">
+          <h3 class="slab-name" id="h-moth">Moth</h3>
+          <p class="slab-g num">148 g</p>
+          <p class="slab-line">One strand of kid mohair and silk, knitted on needles far too big for it.</p>
+          <fieldset class="sizes"><legend class="visually-hidden">Size</legend><label><input type="radio" name="size-moth" value="S"><span>S</span></label><label><input type="radio" name="size-moth" value="M" checked><span>M</span></label><label><input type="radio" name="size-moth" value="L"><span>L</span></label></fieldset>
+          <div class="slab-buy"><button type="button" class="btn" data-add="moth">Add to bag</button><span class="num">$240</span></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Halfgram is a fictional label. The garments, people and pictures are made with AI (Gemini), and nothing here is for sale.</p>
+  <p>A concept by <a href="https://perigeeweb.com">Perigee</a>.</p>
+</footer>
+
+<aside class="bag" id="bag" aria-label="Your bag" hidden>
+  <div class="bag-head"><h2 class="bag-title">Your bag</h2><button type="button" class="link" id="bagClose">Close</button></div>
+  <ul class="bag-list" id="bagList"></ul>
+  <p class="bag-empty" id="bagEmpty">Nothing yet. It would weigh about the same with something in it.</p>
+  <div class="bag-total"><span>Weight</span><span class="num" id="bagGrams">0 g</span></div>
+  <div class="bag-total"><span>Total</span><span class="num" id="bagTotal">$0</span></div>
+  <button type="button" class="btn btn-wide" disabled aria-describedby="bagNote">Checkout</button>
+  <p class="bag-note" id="bagNote">This is a demo. No orders are placed.</p>
+</aside>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="smooth.js" defer></script>
+<script src="bag.js" defer></script>
+<script type="module" src="space.js"></script>
+</body>
+</html>
