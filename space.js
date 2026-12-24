@@ -152,8 +152,8 @@ const SHOTS = [
   const mat = new THREE.ShaderMaterial({ transparent: true, uniforms: { map: { value: blank }, a: { value: 0 }, bend: { value: 0 }, w: { value: w } }, vertexShader: 'uniform float bend, w; varying vec2 u; void main(){ u = uv; vec3 p = position; p.z -= bend * (p.x * p.x) / w; gl_Position = projectionMatrix * modelViewMatrix * vec4(p,1.); }', fragmentShader: 'uniform sampler2D map; uniform float a; varying vec2 u; void main(){ gl_FragColor = vec4(texture2D(map, u).rgb, a); }' });
   const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.position.set(x, y, -3 * GAP + z); m.userData = { n, x, y }; scene.add(m); return m;
 });
-let looksAsked = false;
-function looks() { if (looksAsked) return; looksAsked = true; const T = {}; for (const n of new Set(SHOTS.map((s) => s.userData.n))) T[n] = loader(`assets/look-${n}.webp`); SHOTS.forEach((s) => T[s.userData.n].then((t) => { s.material.uniforms.map.value = t; s.userData.ok = true; })); }
+let looksAsked = false, last_ = Promise.resolve();
+function looks() { if (looksAsked) return; looksAsked = true; const T = {}; for (const n of new Set(SHOTS.map((s) => s.userData.n))) T[n] = (last_ = last_.then(() => loader(`assets/look-${n}.webp`)).then(async (t) => { renderer.initTexture(t); await breath(); return t; })); SHOTS.forEach((s) => T[s.userData.n].then((t) => { s.material.uniforms.map.value = t; s.userData.ok = true; })); }
 mostly.position.set(0, 1.9, -3 * GAP - 47);
 
 /* ---------- scrolling ---------- */
@@ -248,5 +248,12 @@ function frame(now) {
 }
 addEventListener('scroll', () => { if (metaTheme) metaTheme.content = `#${bg.getHexString()}`; }, { passive: true });
 await dress(PIECES[0]).catch((e) => { console.warn(e); fallback(); });
+/* everything the scroll will need is made ready before it is needed: every shader
+   is compiled off the main thread while the still picture is up, every texture goes to
+   the card on its own quiet frame, so the first pass is as smooth as the second */
+const breath = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
+const hidden = []; scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 4000))]); hidden.forEach((o) => { o.visible = false; });
+[...PIECES.map((p) => p.word), mostly].forEach((m) => renderer.initTexture(m.material.uniforms.t.value));
 pos = goal(); requestAnimationFrame(frame);
-setTimeout(() => PIECES.slice(1).forEach(dress), 1200);
+(async () => { for (const p of PIECES.slice(1)) { await dress(p).catch(() => 0); await breath(); } looks(); })();
