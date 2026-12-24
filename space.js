@@ -252,8 +252,11 @@ await dress(PIECES[0]).catch((e) => { console.warn(e); fallback(); });
    is compiled off the main thread while the still picture is up, every texture goes to
    the card on its own quiet frame, so the first pass is as smooth as the second */
 const breath = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
-const hidden = []; scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 4000))]); hidden.forEach((o) => { o.visible = false; });
+/* a real draw of everything into a postage stamp: drivers finish shaders, buffers and mipmaps at first use, not at upload */
+const stamp = new THREE.WebGLRenderTarget(16, 16);
+function warm() { const was = []; scene.traverse((o) => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); renderer.setRenderTarget(stamp); renderer.render(scene, camera); renderer.setRenderTarget(null); was.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; }); }
+scene.traverse((o) => { o.userData.v = o.visible; o.visible = true; });
+await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 4000))]); scene.traverse((o) => { o.visible = o.userData.v; }); warm();
 [...PIECES.map((p) => p.word), mostly].forEach((m) => renderer.initTexture(m.material.uniforms.t.value));
 pos = goal(); requestAnimationFrame(frame);
-(async () => { for (const p of PIECES.slice(1)) { await dress(p).catch(() => 0); await breath(); } looks(); })();
+(async () => { for (const p of PIECES.slice(1)) { await dress(p).catch(() => 0); await breath(); warm(); } looks(); await last_; await breath(); warm(); window.ready = true; })();
