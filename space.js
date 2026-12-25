@@ -165,7 +165,8 @@ const PUSH = 1.15, IN = 4.4, REST = 0.3, OUT = [0.7, 0.7, 0.7, 1.25], legs = [];
 { let a = 0; CENTER.forEach((c, i) => { legs.push({ at: TOTAL, len: c + REST - a, p0: a, p1: c + REST, m: -1 }); TOTAL += c + REST - a; legs.push({ at: TOTAL, len: PUSH + IN, p0: c + REST, p1: c + OUT[i], m: i }); TOTAL += PUSH + IN; a = c + OUT[i]; }); legs.push({ at: TOTAL, len: SCREENS - a, p0: a, p1: SCREENS, m: -1 }); TOTAL += SCREENS - a; space.style.height = `calc(${(TOTAL + 1).toFixed(2)} * 100svh)`; }
 const leg = (s) => legs.find((l) => s < l.at + l.len) || legs[legs.length - 1], sOf = (p) => { const l = legs.find((q) => q.m < 0 && p <= q.p1) || legs[legs.length - 1]; return l.at + Math.max(p - l.p0, 0); };
 const goal = () => clamp((-space.getBoundingClientRect().top / (space.offsetHeight - H)) * TOTAL, 0, TOTAL);
-const micro = weave(renderer, coarse), near_ = { push: 0, k: 0, u: 0, m: -1 };
+const micro = weave(renderer, coarse); window.halfgram = { micro, renderer };
+const near_ = { push: 0, k: 0, u: 0, m: -1 };
 const wide = () => W / H > 0.95;
 function where(p) { // 0 to 3: which piece; it rests at each
   if (p <= CENTER[0]) return 0; for (let i = 0; i < 3; i++) if (p < CENTER[i + 1]) { const t = clamp((p - CENTER[i] - 0.32) / (CENTER[i + 1] - CENTER[i] - 0.64)); return i + t * t * t * (t * (6 * t - 15) + 10); } return 3;
