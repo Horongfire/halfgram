@@ -6,6 +6,8 @@
    the four, the camera flies through the photographs. */
 import * as THREE from 'three';
 import { weave } from './weave.js';
+/* Slower machines trade a little sharpness, but only if that really makes the picture smoother: when the browser itself is holding the frame rate down, everything is put back. */
+function fitter(lower, save, back) { let T = null, hold = 0, best = null, calm = 0, tries = 0; const s = []; return (ms) => { if (ms > 200) return; s.push(ms); if (s.length < 45) return; const late = s.filter((x) => x > 21.5).length, mid = s.sort((a, b) => a - b)[22]; s.length = 0; if (T && mid < T.mid * 0.88) T = null; if (T && T.n >= 3) { back(T.was); T = null; hold = 160; return; } if (hold) { hold--; return; } if (late < 12) { T = null; calm = late < 3 ? calm + 1 : 0; if (best && calm > 8 && tries < 2) { tries++; calm = 0; back(best); best = null; } return; } calm = 0; T ??= { mid, was: save(), n: 0 }; best ??= T.was; T.n++; if (!lower()) { back(T.was); T = null; hold = 160; } }; }
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const V3 = THREE.Vector3, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -195,9 +197,9 @@ function dressPage(p, k) {
 }
 
 /* ---------- the frame ---------- */
-let last = performance.now(), slow = 0, seen = true, live = false;
+let last = performance.now(), seen = true, live = false;
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = performance.now(); }).observe(stage);
-function pace(ms) { if (ms > 250) return; slow = ms > 21 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 16 && ratio > 0.7) { slow = 0; ratio *= 0.84; renderer.setPixelRatio(ratio); size(); } }
+const pace = fitter(() => { if (ratio <= 0.7) return false; ratio = Math.max(0.7, ratio * 0.86); renderer.setPixelRatio(ratio); size(); return true; }, () => ratio, (r) => { ratio = r; renderer.setPixelRatio(ratio); size(); });
 function frame(now) {
   requestAnimationFrame(frame);
   if (!seen) return;
