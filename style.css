@@ -52,7 +52,7 @@ body { font-weight: 300; background: var(--color-paper); }
 .rail { position: absolute; z-index: 3; left: var(--edge); right: var(--edge); bottom: var(--space-lg); display: flex; gap: var(--space-lg); font-size: var(--text-sm); }
 /* while the photographs go by, the chrome gets its own ground */
 .stage::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; z-index: 1; background: linear-gradient(to bottom, var(--color-veil), transparent); opacity: 0; transition: opacity var(--dur-long) var(--ease-out); pointer-events: none; }
-.stage.flying::after { opacity: 1; }
+.stage.flying::after, .stage.close::after { opacity: 1; }
 .rail { transition: opacity var(--dur-long) var(--ease-out), visibility 0s; }
 .flying .rail { opacity: 0; visibility: hidden; }
 html:not(.js) .rail { display: none; }
@@ -120,3 +120,10 @@ html:not(.js) .rail { display: none; }
 /* Lenis: the page glides between wheel notches */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
+/* very close: one line over the threads */
+.thread { left: var(--edge); bottom: clamp(56px, 11svh, 120px); display: grid; gap: var(--space-sm); max-width: 27rem; text-shadow: 0 0 1.4em rgb(8 10 8 / 0.75), 0 0 0.4em rgb(8 10 8 / 0.5); }
+.thread-head { font-weight: 200; font-size: clamp(2.6rem, 3.6vw + 1rem, 4.6rem); line-height: 0.98; letter-spacing: var(--tracking-display); }
+.thread-line { font-size: var(--text-lead); max-width: 34ch; }
+.stage::before { content: ""; position: absolute; inset: auto 0 0 0; height: 62%; z-index: 1; background: linear-gradient(to top, rgb(8 10 8 / 0.62), transparent); opacity: 0; transition: opacity var(--dur-long) var(--ease-out); pointer-events: none; }
+.stage.close::before { opacity: 1; }
+.close .rail { opacity: 0; visibility: hidden; }

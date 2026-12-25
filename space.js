@@ -5,6 +5,7 @@
    set huge; beside it floats a piece of granite of that weight, to scale. After
    the four, the camera flies through the photographs. */
 import * as THREE from 'three';
+import { weave } from './weave.js';
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const V3 = THREE.Vector3, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -158,14 +159,19 @@ mostly.position.set(0, 1.9, -3 * GAP - 47);
 
 /* ---------- scrolling ---------- */
 const CENTER = [1.35, 2.85, 4.25, 5.65], AIR = 6.25, SCREENS = 9; // in screens of scrolling
-let W = 1, H = 1, pos = 0;
-const goal = () => clamp((-space.getBoundingClientRect().top / (space.offsetHeight - H)) * SCREENS, 0, SCREENS);
+let W = 1, H = 1, pos = 0, place = 0;
+/* after resting in front of each piece the camera goes on, up to the cloth, in between its threads and out at the back */
+const PUSH = 1.15, IN = 4.4, REST = 0.3, OUT = [0.7, 0.7, 0.7, 1.25], legs = []; let TOTAL = 0;
+{ let a = 0; CENTER.forEach((c, i) => { legs.push({ at: TOTAL, len: c + REST - a, p0: a, p1: c + REST, m: -1 }); TOTAL += c + REST - a; legs.push({ at: TOTAL, len: PUSH + IN, p0: c + REST, p1: c + OUT[i], m: i }); TOTAL += PUSH + IN; a = c + OUT[i]; }); legs.push({ at: TOTAL, len: SCREENS - a, p0: a, p1: SCREENS, m: -1 }); TOTAL += SCREENS - a; space.style.height = `calc(${(TOTAL + 1).toFixed(2)} * 100svh)`; }
+const leg = (s) => legs.find((l) => s < l.at + l.len) || legs[legs.length - 1], sOf = (p) => { const l = legs.find((q) => q.m < 0 && p <= q.p1) || legs[legs.length - 1]; return l.at + Math.max(p - l.p0, 0); };
+const goal = () => clamp((-space.getBoundingClientRect().top / (space.offsetHeight - H)) * TOTAL, 0, TOTAL);
+const micro = weave(renderer, coarse), near_ = { push: 0, k: 0, u: 0, m: -1 };
 const wide = () => W / H > 0.95;
 function where(p) { // 0 to 3: which piece; it rests at each
   if (p <= CENTER[0]) return 0; for (let i = 0; i < 3; i++) if (p < CENTER[i + 1]) { const t = clamp((p - CENTER[i] - 0.32) / (CENTER[i + 1] - CENTER[i] - 0.64)); return i + t * t * t * (t * (6 * t - 15) + 10); } return 3;
 }
 function size() {
-  W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); back.material.uniforms.a.value = W / H;
+  W = stage.clientWidth; H = stage.clientHeight; renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); micro.size(Math.round(W * ratio), Math.round(H * ratio)); back.material.uniforms.a.value = W / H;
 }
 new ResizeObserver(size).observe(stage); size();
 
@@ -175,13 +181,13 @@ if (coarse && !still) addEventListener('deviceorientation', (e) => { if (e.gamma
 
 const cues = $$('.cue'), rail = $$('.rail-btn'), tag = $('#stoneTag'), root = document.documentElement, metaTheme = $('meta[name="theme-color"]');
 const travel = (y) => (window.lenis ? window.lenis.scrollTo(y, { duration: 2 }) : scrollTo({ top: y, behavior: still ? 'auto' : 'smooth' }));
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; const at = b.dataset.go === 'air' ? 7.1 : CENTER[+b.dataset.go]; travel(space.getBoundingClientRect().top + scrollY + (at / SCREENS) * (space.offsetHeight - H)); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (!b) return; const at = b.dataset.go === 'air' ? 7.1 : CENTER[+b.dataset.go]; travel(space.getBoundingClientRect().top + scrollY + (sOf(at) / TOTAL) * (space.offsetHeight - H)); });
 
 let theme = -1, cueNow = '';
 const cA = new THREE.Color(), cB = new THREE.Color(), tmp = new V3(), end = new THREE.Color('#14160f');
 function dressPage(p, k) {
-  const now = p < 0.72 ? 'intro' : p > AIR + 0.12 ? 'air' : p <= AIR ? String(CENTER.findIndex((c) => Math.abs(p - c) < 0.52)) : '';
-  if (now !== cueNow) { cueNow = now; cues.forEach((c) => c.classList.toggle('on', c.dataset.at === now)); stage.classList.toggle('flying', now === 'air'); }
+  const now = near_.m >= 0 ? (near_.u > 0.05 && near_.u < 0.86 ? 'in' + near_.m : '') : p < 0.72 ? 'intro' : p > AIR + 0.12 ? 'air' : p <= AIR ? String(CENTER.findIndex((c) => Math.abs(p - c) < 0.52)) : '';
+  if (now !== cueNow) { cueNow = now; cues.forEach((c) => c.classList.toggle('on', c.dataset.at === now)); stage.classList.toggle('flying', now === 'air'); stage.classList.toggle('close', near_.m >= 0); }
   const i = Math.round(k); if (i !== theme) { theme = i; rail.forEach((b, j) => b.setAttribute('aria-current', j === i)); }
   const a = Math.floor(k), f = k - a; cA.set(PIECES[a].bg); cB.set(PIECES[Math.min(a + 1, 3)].bg); bg.copy(cA).lerp(cB, ss(0.2, 0.8, f)); bg.lerp(end, ss(SCREENS - 1.1, SCREENS, p) * 0.9);
   scene.fog.color.copy(bg);
@@ -196,7 +202,10 @@ function frame(now) {
   if (!seen) return;
   const ms = now - last, dt = Math.min(ms / 1000, 0.05); last = now;
   const t = still ? 2 : now / 1000; clock.value = t;
-  const g = goal(); pos = still ? g : pos + (g - pos) * (1 - Math.exp(-dt * 7)); if (Math.abs(g - pos) < 0.0004) pos = g;
+  const g = goal(); place = still ? g : place + (g - place) * (1 - Math.exp(-dt * 7)); if (Math.abs(g - place) < 0.0004) place = g;
+  // which leg of the way: in the open, or up to and through the cloth
+  const L = leg(place), into = place - L.at; near_.m = -1; near_.push = near_.k = near_.u = 0;
+  if (L.m < 0) pos = L.p0 + into; else { const m = into - PUSH + 0.35; near_.m = into > 0.04 ? L.m : -1; near_.push = ss(0, PUSH, into); near_.u = clamp(m / (IN + 0.35)); near_.k = ss(0, 0.35, m) * (1 - ss(IN + 0.35 - 0.55, IN + 0.35, m)); pos = m < IN * 0.6 ? L.p0 : L.p1; }
   const k = where(pos), i0 = Math.floor(k), wd = wide();
   mouse.sx += (mouse.x - mouse.sx) * 0.045; mouse.sy += (mouse.y - mouse.sy) * 0.045;
   dressPage(pos, k);
@@ -205,6 +214,8 @@ function frame(now) {
   const fly = clamp((pos - AIR) / (SCREENS - AIR)), z = 11.6 - k * GAP - (fly > 0 ? (fly * fly * (3 - 2 * fly) * 0.35 + fly * 0.65) * 66 : 0), arc = Math.sin((k - i0) * Math.PI);
   camera.position.set(mouse.sx * 0.55 + arc * 1.6 * (i0 % 2 ? -1 : 1), -mouse.sy * 0.35 + arc * 0.7, z + (wd ? 0 : 4.6));
   camera.rotation.set(mouse.sy * -0.012, mouse.sx * -0.022 - arc * 0.05 * (i0 % 2 ? -1 : 1), arc * 0.05 * (i0 % 2 ? -1 : 1));
+
+  if (near_.push > 0 && pos === L.p0) { const e = near_.push, x = wd ? Math.min(2.35, 1.1 * camera.aspect) : 0, y = (wd ? 0.1 : 1.95) + 0.25; camera.position.x = lerp(camera.position.x, x, ss(0, 0.8, e)); camera.position.y = lerp(camera.position.y, y, ss(0, 0.8, e)); camera.position.z = -L.m * GAP + lerp(11.6 + (wd ? 0 : 4.6), 1.9, e); }
 
   const intro = 1 - ss(0.55, 1.05, pos), ox = wd ? Math.min(2.35, 1.1 * camera.aspect) : 0, oy = wd ? 0.1 : 1.95;
   PIECES.forEach((p, i) => {
@@ -217,12 +228,12 @@ function frame(now) {
     p.group.scale.setScalar((p.id === 'kite' || p.id === 'moth' ? 1 : 1.12) * (1 + intro * (i ? 0 : 0.08)));
     p.mat.uniforms.on.value = born * (1 - ss(0.72, 0.97, Math.abs(d)));
     // the weight passes behind, right to left
-    p.word.scale.setScalar(wd ? 1 : 0.62); p.word.position.set(ox * 0.2 - d * (wd ? 26 : 16) + (1 - ss(0.4, 1.2, i === 0 ? pos : 9)) * 22, oy + 0.3, -i * GAP - 5.2); p.word.material.uniforms.a.value = 0.2 * (1 - ss(0.3, 0.75, Math.abs(d)));
+    p.word.scale.setScalar(wd ? 1 : 0.62); p.word.position.set(ox * 0.2 - d * (wd ? 26 : 16) + (1 - ss(0.4, 1.2, i === 0 ? pos : 9)) * 22, oy + 0.3, -i * GAP - 5.2); p.word.material.uniforms.a.value = 0.2 * (1 - ss(0.3, 0.75, Math.abs(d))) * (1 - ss(0.2, 0.7, near_.push)); if (near_.push > 0.35 && pos === L.p0) p.stone.visible = false;
     const sx = wd ? ox + 2.72 : 1.9, sy = wd ? -1.9 : -0.6; p.stone.position.set(sx + go * 2, sy + go * go * 7 - bob * 0.8, -i * GAP + 1.2); p.stone.rotation.set(t * 0.12 + i, t * 0.2, 0.3);
   });
   // the ring follows the piece in front; the bead runs round it
   const near = Math.round(Math.min(k, 3)), P0 = PIECES[near], dn = k - near;
-  ring.position.set(ox + dn * 2, oy, -near * GAP); ringA.value = (1 - ss(0.22, 0.48, Math.abs(dn))) * (1 - ss(0, 0.07, fly)); ring.visible = ringA.value > 0.01;
+  ring.position.set(ox + dn * 2, oy, -near * GAP); ringA.value = (1 - ss(0.22, 0.48, Math.abs(dn))) * (1 - ss(0, 0.07, fly)) * (1 - ss(0.1, 0.6, near_.push)); ring.visible = ringA.value > 0.01;
   ring.rotation.set(1.18 + Math.sin(t * 0.21) * 0.24 + mouse.sy * 0.16, 0.34 + Math.sin(t * 0.17) * 0.3 + mouse.sx * 0.2, 0); ring.scale.setScalar((wd ? 1 : 0.9) * (1 + dn * dn * 1.4));
   beadA.value = still ? 5 : (t * 0.62) % 6.2831853 - 3.1415927;
   ring.updateMatrixWorld(); bead.set(Math.cos(beadA.value) * RR, Math.sin(beadA.value) * RR, 0).applyMatrix4(ring.matrixWorld);
@@ -234,15 +245,15 @@ function frame(now) {
 
   // the photographs turn to face you a little, and bend with the speed
   if (pos > AIR - 1.6) looks();
-  const rush = clamp((g - pos) * 1.6, -1, 1);
+  const rush = clamp((g - place) * 1.6, -1, 1);
   SHOTS.forEach((m) => { const dz = camera.position.z - m.position.z, u = m.userData, near2 = ss(1.2, 5, dz); m.visible = dz > 0.6 && dz < 62; if (!m.visible) return; m.scale.setScalar(wd ? 1 : 0.62); m.position.x = u.x * (wd ? 1 : 0.34) + mouse.sx * -0.25; m.position.y = u.y * (wd ? 1 : 1.9) + (still ? 0 : Math.sin(t * 0.5 + u.x) * 0.12); m.rotation.set(mouse.sy * 0.1, -m.position.x * 0.03 + mouse.sx * 0.16, u.x * -0.006); m.material.uniforms.bend.value = rush * 0.5; m.material.uniforms.a.value += ((u.ok ? near2 * (1 - ss(34, 58, dz)) * ss(AIR - 0.4, AIR + 0.05, pos) : 0) - m.material.uniforms.a.value) * 0.12; });
   mostly.visible = fly > 0; mostly.scale.setScalar(wd ? 1 : 0.6); mostly.position.x = (4 - fly * 26) * (wd ? 1 : 0.7); mostly.material.uniforms.a.value = 0.9 * ss(0.02, 0.2, fly) * (1 - ss(0.72, 0.86, fly));
 
-  renderer.render(scene, camera); if (live) pace(ms);
+  if (near_.k < 0.999) renderer.render(scene, camera); if (near_.k > 0.001) micro.draw(micro.ids[near_.m < 0 ? L.m : near_.m], near_.u, near_.k, t, mouse.sx, mouse.sy); if (live) pace(ms);
   if (!live && PIECES[0].in) { live = true; root.classList.add('live'); }
 
   // the label sits by the stone wherever it floats
-  const show = wd && pos < AIR && Math.abs(k - near) < 0.06 && pos > 0.02 && live;
+  const show = wd && near_.m < 0 && pos < AIR && Math.abs(k - near) < 0.06 && pos > 0.02 && live;
   tag.style.opacity = show ? 1 : 0;
   if (show) { tmp.copy(P0.stone.position).project(camera); const r = granite(P0.g) * 0.62; const px = (tmp.x * 0.5 + 0.5) * W, py = (0.5 - tmp.y * 0.5) * H, off = (r / 10.4) * H * 1.5; if (tag.dataset.g !== String(P0.g)) { tag.dataset.g = P0.g; tag.textContent = `${P0.g} g of granite, to scale`; } const tw = tag.offsetWidth; tag.style.transform = px + off + tw > W - 12 ? `translate(${Math.min(px - tw / 2, W - tw - 12)}px, ${py + off}px)` : `translate(${px + off}px, ${py - 11}px)`; }
 }
@@ -258,5 +269,5 @@ function warm() { const was = []; scene.traverse((o) => { was.push([o, o.visible
 scene.traverse((o) => { o.userData.v = o.visible; o.visible = true; });
 await Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 4000))]); scene.traverse((o) => { o.visible = o.userData.v; }); warm();
 [...PIECES.map((p) => p.word), mostly].forEach((m) => renderer.initTexture(m.material.uniforms.t.value));
-pos = goal(); requestAnimationFrame(frame);
-(async () => { for (const p of PIECES.slice(1)) { await dress(p).catch(() => 0); await breath(); warm(); } looks(); await last_; await breath(); warm(); window.ready = true; })();
+place = goal(); requestAnimationFrame(frame);
+(async () => { for (const p of PIECES.slice(1)) { await dress(p).catch(() => 0); await breath(); warm(); } for (const id of micro.ids) for (const u of [0.2, 0.7]) { micro.draw(id, u, 0, 1); await breath(); } looks(); await last_; await breath(); warm(); window.ready = true; })();
